@@ -13,7 +13,7 @@ artefacts:
 ```mermaid
 flowchart LR
     ADR[Decision record<br/>names its enforcement] --> CODE[Code area<br/>bounded context]
-    REQ[Backlog item<br/>"Done when" condition] --> CODE
+    REQ["Backlog item<br/>#quot;Done when#quot; condition"] --> CODE
     CODE --> TEST[Automated test<br/>in the repository gate]
     TEST --> CHK[Checklist case<br/>marked E2E or Test with the file]
     CHK --> ACC[Owner acceptance]
