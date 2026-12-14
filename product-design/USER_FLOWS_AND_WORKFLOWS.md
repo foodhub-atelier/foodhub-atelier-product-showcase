@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| **Status** | Reflects implemented behaviour as of 2026-12-10, unless a step is marked *planned* |
+| **Status** | Reflects implemented behaviour as of 2026-12-14, unless a step is marked *planned* |
 | **Provenance** | Diagrams drawn for this showcase from the product README, the terminal architecture, the event module design and the licensing decisions |
 
 ## 1. A day in the restaurant
 
-The product README frames the product through one day. Every role works on the same data.
+The product's own (private) README frames the product through one day. Every role works on the same data.
 
 | Time | Who | What they do in FoodHub Atelier |
 |---|---|---|
-| 08:00 | Chef | Checks a recipe and its portion cost before the dish goes on the menu |
+| 08:00 | Chef | Checks a recipe and its ingredients before the dish goes on the menu (*portion cost from purchase prices: planned*) |
 | 11:00 | Manager | Reviews the staff schedule and leave requests |
 | 13:00 | Waiter | Opens a table on the terminal and takes the order; tickets print in the kitchen and at the bar |
 | 16:00 | Event coordinator | Puts together the menu, guest count and costs for the next event |
@@ -26,18 +26,19 @@ sequenceDiagram
     participant P as Kitchen / bar printer
     participant F as Fiscal printer
     participant A as Restaurant API
+    participant O as Other terminals
     W->>T: PIN login (paired venue)
     W->>T: Open table, add items
     T->>T: Write each operation to the queue with its own ID
     T-->>W: Shown immediately
     T->>P: Print tickets by print direction (LAN)
     W->>T: Take payment
-    T->>F: Fiscal receipt (online to the printer)
+    T->>F: Fiscal receipt (direct TCP connection on the LAN)
     Note over T,A: Network may be down here
     T->>A: Sync queue in order, one operation at a time
     A-->>T: Accepted, or duplicate ignored (same ID)
     A-->>T: 422 stale price or menu → terminal reloads the menu
-    A-->>T: Real-time signal to the other terminals: refresh
+    A-->>O: Real-time signal: refresh
 ```
 
 ## 3. Recipe-driven pricing
@@ -67,7 +68,9 @@ stateDiagram-v2
     Completed --> Settled: settlement
     Completed: Completed<br/>(menu locked)
     Cancelled: Cancelled<br/>(menu locked)
+    Settled: Settled<br/>(menu lock planned)
     Settled --> [*]
+    Cancelled --> [*]
 ```
 
 Around this lifecycle:
@@ -118,15 +121,15 @@ flowchart LR
     B -->|renewal| A
     B -->|no renewal| C[Access blocked,<br/>instance suspended]
     C -->|renewal| A
-    C -->|90 days<br/>warning 30 days before| D[Deletion approved<br/>by a second administrator]
+    C -->|90 days<br/>warning 30 days before| D[Deletion ordered by an administrator<br/>with hardware-key confirmation]
+    C -->|trial-only client<br/>after 30 days| E[Automatic deletion]
 ```
 
-## 7. Planned flows (not built)
+## 7. On the roadmap
 
 | Flow | Status |
 |---|---|
-| Shorter retention (30 days, automatic deletion) for clients whose only licence was a trial | Decided, planned |
 | Event readiness dashboard: missing items, owners and deadlines | Idea, high priority on the roadmap |
 | Client change requests with impact on the plan and team confirmations | Idea, high priority |
-| Order completion → inventory update → notification | Planned, high priority; needs inventory |
+| Order completion → inventory update → notification | Idea, high priority on the roadmap; needs inventory |
 | Guest ordering and delivery platforms | Deferred by decision |

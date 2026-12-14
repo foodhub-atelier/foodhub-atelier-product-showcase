@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Status** | Current implementation as of 2026-12-10 |
-| **Provenance** | From the context map decision (ADR-0008), the architecture document's dependency table and the code structure. The handler counts were taken from the code on 2026-12-10 |
+| **Status** | Current implementation as of 2026-12-14 |
+| **Provenance** | From the context map decision (ADR-0008), the architecture document's dependency table and the code structure. The handler counts were taken from the code |
 
 ## Restaurant API — nine bounded contexts
 
 | Context | Owns | Command / query handlers | Event-sourced aggregates |
 |---|---|---|---|
-| **Order** | Orders, receipts, invoices, corrections, KSeF connection | 28 / 18 | Order, Receipt, Invoice, Correction |
+| **Order** | Orders, receipts, invoices, corrections, KSeF (Poland's national e-invoicing system) connection | 28 / 18 | Order, Receipt, Invoice, Correction |
 | **Product** | Products, recipes, menus, price lists, sizes, units | 62 / 44 | — |
 | **Place** | Venues, rooms, tables, POS stations, devices, printers, fiscal devices, delivery zones | 55 / 31 | — |
 | **Event** | Events, offers, deposits, cost estimates, menu templates, attractions | 65 / 22 | — |
@@ -17,10 +17,11 @@
 | **User** | Accounts, authentication, permissions, groups | 22 / 10 | — |
 | **Discount** | Discount catalogue and line discount policy | 3 / 2 | — |
 | **Report** | Its own reporting read model and exports | 6 / 18 | — (fed by integration events) |
-| **Core** | Reference dictionaries, contractors, customers, company lookup, settings | 33 / 36 | — |
+| **Core** | Reference dictionaries, contractors, customers, company lookup, settings | 33 / 37 | — |
 
-Handlers are counted by their location in the code (commands vs. queries); total
-approximately 490.
+Handlers are counted by their location in the code (commands vs. queries). With one
+shared command handler outside the contexts, the API has 295 command and 194 query
+handlers.
 
 ## Dependency directions
 
@@ -60,7 +61,8 @@ This is dependency inversion at the module level.
 
 **Report owns its read model.** It receives integration events from the other contexts'
 contracts and keeps its own tables, which can be rebuilt by a command. Reports and the
-JPK tax export never run SQL against other contexts' tables (ADR-0028).
+JPK_FA tax export (the Polish standard audit file of invoices, supplied to the tax office
+on request) never run SQL against other contexts' tables (ADR-0028).
 
 ## Collaboration rules
 
@@ -77,6 +79,6 @@ JPK tax export never run SQL against other contexts' tables (ADR-0028).
 | Context | Owns | Event-sourced |
 |---|---|---|
 | **Client** | Client accounts, client users, entitlements, trials, provisioning state, renewal reminders | Client account, client entitlement (personal data in events encrypted per person) |
-| **License** | Package and plan catalogue, plan changes | — |
+| **License** (code name) | Licence package and plan catalogue, plan changes | — |
 | **Order** | Licence orders, checkout, PayU notifications, subscription invoices, KSeF submission, bank transfers, billing incidents | — |
 | **Legal** | Legal document versions, publication, change notices, acceptance evidence, consent withdrawal | — |

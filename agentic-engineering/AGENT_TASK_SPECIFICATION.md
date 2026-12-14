@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Template and examples as of 2026-12-10 |
-| **Provenance** | The template restates the structure of real backlog items. The examples are translated and lightly shortened from real backlog items. Internal file paths are generalised. Nothing was invented, apart from the "Template" heading |
+| **Status** | Template and examples as of 2026-12-14 |
+| **Provenance** | The template restates the structure of real backlog items. The examples are translated and lightly shortened from real backlog items; internal file paths are generalised |
 
 ## Why the specification is the product
 
@@ -27,22 +27,24 @@ closes it only when each "Done when" condition is proven.
 
 ## Example 1 — A mechanical migration split across agent sessions
 
-*Real backlog item, recorded 2026-12-10. The owner assigned it to Codex sessions, one per part.*
+*Real backlog item, recorded 2026-12-10 and closed 2026-12-13. The owner assigned it to Codex sessions, one per part.*
 
 > **Title.** API responses in functional tests are not type-checked.
 >
 > **State.** A typed pattern already exists: the status is checked by a status assertion,
 > and the body is read by typed accessors that static analysis checks. Two contexts follow
 > the pattern. The remaining tests read the response through an untyped helper, kept
-> outside static analysis, so they read it as implicit `mixed`, which level 9
-> level does not check. Measured on 2026-12-10: **2,250 calls in 270 files**, broken down
-> by context (Event 545/44, Product 501/57, Order 359/42, …).
+> outside static analysis, so they read it as implicit `mixed` (a value of undeclared
+> type), which level 9 does not check. (PHPStan, the PHP static analyser, has levels 0 to
+> 10; the project runs level 9.) Measured on 2026-12-10: **2,250 calls in 270 files**,
+> broken down by context (Event: 545 calls in 44 files; Product: 501 in 57; Order: 359 in 42; …).
 >
 > **Need.** Standard sections 3 (strict typing) and 8 (tests).
 >
-> **To do.** (2) Replicate the pattern: one Codex session per part, strictly following the
-> pattern and the migration rules. (3) Close: delete the untyped helper and bring the whole
-> `tests` directory under static analysis.
+> **To do.** (1) Done earlier: the typed pattern, in two contexts. (2) Replicate the
+> pattern: one Codex session per part, strictly following the pattern and the migration
+> rules. (3) Close: delete the untyped helper and bring the whole `tests` directory under
+> static analysis.
 >
 > **Migration rules.**
 > (a) The status is checked with the status assertion, without adding the response body to the message.
@@ -56,8 +58,12 @@ closes it only when each "Done when" condition is proven.
 > Report, the rest. Pattern: the two migrated contexts. A part is done when its files no
 > longer call the helper and analysis and tests pass. Integration: step 3.
 >
-> **Done when.** The helper does not exist, static analysis covers `tests` with one entry,
-> and full static analysis (with no new suppressions) and the full test suite pass.
+> **Done when.** The helper does not exist, the analysis configuration covers the whole
+> `tests` directory with a single path entry, and full static analysis (with no new
+> suppressions) and the full test suite pass.
+
+**Outcome:** closed on 2026-12-13 with every "Done when" proven: the helper is gone, and
+the whole `tests` directory is under static analysis.
 
 **What this example shows:** a measured baseline, rules that close every shortcut an agent
 might take (rule d), an escalation path instead of improvisation (rule e), and parts
@@ -65,12 +71,16 @@ small enough for one session each.
 
 ## Example 2 — Scoping acceptance automation instead of "test everything"
 
-*Real backlog item, recorded 2026-10-28, scope decided 2026-11-02.*
+*Real backlog item, recorded 2026-10-28, scope decided 2026-11-02. Shown with the fields
+the item uses.*
 
+> **Title.** Acceptance of the restaurant app requires a manual pass through the checklist.
+>
 > **State.** The restaurant app has two Playwright projects: one with an intercepted API
-> (runs on every push) and one against the development stack (runs on release check).
+> (runs on every push) and one against the development stack (runs in the release check,
+> a manual pre-release run on a disposable full stack).
 > A classification assigns a test category to every section of the manual checklist.
-> Fourteen older specs still use loose mocks.
+> Fourteen older specs still use permissive API stubs instead of the strict fixtures.
 > Covering every section at once is not justified by its cost. **The owner chose the
 > critical paths now and the other sections incrementally, when their behaviour changes.**
 >

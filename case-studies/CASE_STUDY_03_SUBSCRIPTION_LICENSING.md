@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Competencies shown** | Monetisation design, business continuity, compliance-driven requirements (GDPR retention, legal acceptance), sequencing toward launch |
-| **Status** | Licensing, provisioning, trial approval, plans and retention are built; self-service purchase is in progress; trial changes and strong operator authentication are planned; all are launch conditions |
+| **Competencies shown** | Monetisation design, business continuity, compliance-driven requirements (GDPR retention, legal acceptance), sequencing towards launch |
+| **Status** | Licensing, provisioning, trial approval on a fixed Trial package, plans and retention are built; self-service purchase is in progress; strong operator authentication is planned; the open items are launch conditions |
 | **Provenance** | Reconstructed from ADR-0004, 0012, 0014, 0018, 0019, 0031, 0039 and 0041, the architecture document's licensing section, the backlog and the panel's code structure |
 
 ## Business problem
@@ -39,7 +39,7 @@ deletion.
 |---|---|
 | Billing per location | Recurring card charges: deferred to a later stage |
 | Operator-controlled trial approval | Instant automatic provisioning (rejected for now) |
-| Provider's own invoicing to KSeF | An invoicing intermediary (rejected) |
+| Provider's own invoicing to KSeF (Poland's national e-invoicing system) | An invoicing intermediary (rejected) |
 
 ## Product and technical decisions
 
@@ -50,19 +50,20 @@ deletion.
 | **Renewal not dependent on the operator** (ADR-0041) | Operator unavailability must not interrupt a restaurant |
 | **Trial: self-service request, operator approval** (ADR-0018) | The user starts without a sales call, and the provider controls resources. Instant provisioning was rejected until traffic is measured |
 | **Graceful end of licence** | Full access to the end of the last day, then 30 days of read and export, then suspension. A renewal resumes only an instance suspended by the licence cycle |
-| **Retention: 90 days after suspension, warning 30 days before deletion, second-administrator approval** (ADR-0039) | Gives time to recover the account or collect the export. Keeping clients' 5-year sales archives was rejected, because the provider would take on the taxpayer's obligation |
+| **Retention: 90 days after suspension with a warning 30 days before deletion; a client that only ever had a trial is kept 30 days and then deleted automatically; any other deletion is ordered by an administrator with the typed client ID and a hardware-key confirmation** (ADR-0039, ADR-0018) | Gives time to recover the account or collect the export. Keeping clients' 5-year sales archives was rejected, because the provider would take on the taxpayer's obligation |
 | **Database per tenant, created by a single privileged provisioner through a private control plane** (ADR-0004, ADR-0012) | Isolation of financial data; the panel never holds database-creation rights |
 | **Legal acceptance evidence in the panel, after e-mail confirmation** (ADR-0019) | The provider's own system is the source of truth for consents, not the CRM |
 
 ## Implementation approach
 
-- **Panel:** four bounded contexts (Client, License, Order, Legal). Client accounts and
+- **Panel:** four bounded contexts (Client, License, Order and Legal; "License" is the
+  code name of the licence-plan context). Client accounts and
   entitlements are event-sourced, with personal data in events encrypted per person, so
   it can be erased.
-- **API:** a licence gate on every endpoint (each declares a permission or an explicit
-  exemption); limits for venues, stations and menus enforced atomically; a daily
-  maintenance process enforces the licence lifecycle and the clean-ups for every tenant,
-  including suspended ones.
+- **API:** every endpoint passes a licence gate; each declares the licence module it
+  belongs to or an explicit exemption, and a test checks the coverage. Limits for venues,
+  stations and menus are enforced atomically. A daily maintenance process applies the
+  licence lifecycle and the clean-ups to every tenant, including suspended ones.
 - **Plan change preview:** the operator sees the effect of a plan change on the client's
   usage counters before applying it.
 
@@ -71,15 +72,16 @@ Flow diagram: [trial to paying tenant](../product-design/USER_FLOWS_AND_WORKFLOW
 ## Acceptance criteria (examples)
 
 See [US-09 and US-10](../requirements/USER_STORIES_AND_ACCEPTANCE_CRITERIA.md#provider-side).
-The licence section of the manual checklist was accepted for the panel, API and web app.
-It covered panel failure, modules, concurrent limits, date boundaries, suspension,
-renewal and rejection of invalid snapshots. Two terminal cases remain open.
+The licence section of the manual checklist is accepted for the panel, API and web app.
+It covers panel failure, modules, concurrent limits, date boundaries, suspension, renewal
+and rejection of invalid snapshots. The terminal cases and the trial-exclusion cases are
+next in line.
 
 ## Quality verification
 
 - API: licence declaration coverage, a database-level licence limit lock, licence and
   tenant isolation tests.
-- Panel: PHPStan 9, Deptrac, migrations and PHPUnit, ORM-to-database consistency,
+- Panel: PHPStan level 9, Deptrac, migrations and PHPUnit, ORM-to-database consistency,
   HTTP tests.
 - Tenant-dependent features need A/B tests on two databases (a rule of the engineering
   standard).
@@ -89,11 +91,11 @@ renewal and rejection of invalid snapshots. Two terminal cases remain open.
 | Item | Status |
 |---|---|
 | Provisioning, plans, signed licences, lifecycle, retention | Built |
-| Trial approval | Built. **Planned before the public trial:** no fixed trial package and no exclusions (decision of 2026-12-10); shorter retention with automatic deletion for abandoned trials (ADR-0039) |
+| Trial approval | Built, on a fixed Trial package: every functional module, without hardware, KSeF, JPK_FA (the invoice audit file) and the restaurant's own online payments. Abandoned trials are deleted automatically 30 days after suspension (ADR-0018, ADR-0039) |
 | Self-service purchase, renewal, plan change | **In progress** |
 | Strong operator authentication | **Planned** (launch condition) |
-| PayU and the provider's KSeF invoicing | Code ready; sandbox and test-certificate acceptance pending |
-| Legal and compliance readiness | Part of the launch plan |
+| PayU and the provider's KSeF invoicing | Built; sandbox and test-certificate acceptance open |
+| Legal and compliance readiness | **Planned** (launch condition) |
 
 ## Lessons learned
 
@@ -102,9 +104,9 @@ renewal and rejection of invalid snapshots. Two terminal cases remain open.
 - **Continuity is a product requirement, not an infrastructure detail.** Local
   verification of a signed licence came from the business rule that a provider outage
   must not stop a restaurant. The panel's architecture was shaped to fit it.
-- **Pre-launch control is a deliberate stage.** Operator-approved trials and a closed set
-  of panel surfaces trade growth speed for safety until traffic is measured. Each such
-  decision names its alternative, so it can be reopened.
+- **Controlled onboarding first.** The first release has operator-approved trials and a
+  fixed list of panel entry points. Automatic start of confirmed, non-duplicate trial
+  requests is planned before the public trial.
 
 *Retrospective recommendation:* add trial-to-paid conversion and time-to-first-sale to
 the operator panel from day one. They are the first commercial KPIs the platform can

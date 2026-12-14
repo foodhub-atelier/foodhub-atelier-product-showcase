@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Snapshot as of 2026-12-10 |
-| **Provenance** | Describes the real backlog (one Markdown file in the private documentation repository) and the real roadmap. Counts were taken on 2026-12-10. Item numbers are internal backlog IDs |
+| **Status** | As of 2026-12-14 |
+| **Provenance** | Describes the real backlog and roadmap in the private documentation repository |
 
 ## Two lists with different jobs
 
@@ -15,15 +15,17 @@
 Keeping ideas out of the backlog keeps it honest: everything in it is either a real
 problem or a commitment.
 
-## Backlog at a glance (2026-12-10)
+## Backlog at a glance
 
-| Priority | Open items |
+As of 2026-12-14 the backlog holds 80+ open items, most of them Medium or Deferred.
+Exact counts by priority are in the [verified metrics](../quality/VERIFIED_PROJECT_METRICS.md).
+
+| Priority | What it holds |
 |---|---|
-| High | 5 |
-| Medium | 33 |
-| Low | 9 |
-| Deferred (with an explicit revisit trigger) | 35 |
-| **Total** | **82** |
+| High | Work the first sales depend on, such as KSeF and operator sign-in |
+| Medium | Planned work in the queue groups below |
+| Low | Improvements without a launch dependency |
+| Deferred | Work that waits for a named trigger, such as the terminal hardware purchase, the production servers, a stable upstream release or a measured threshold |
 
 A deferred item always names the trigger that brings it back. For example, isolating
 test fixtures per test class is deferred until shared fixtures actually stop the gate,
@@ -31,20 +33,27 @@ or until they show up among the main costs in the monthly agent review.
 
 ## How the queue is ordered
 
-The order below is my decision of 2026-11-14. Agents always take the first item whose
-precondition is met.
+The order below is my decision. Agents always take the first item whose precondition is
+met.
 
 ```mermaid
 flowchart TB
-    G1[1. Foundation: production architecture<br/>secrets management, pre-production environment,<br/>cost of cross-tenant processes]
-    G2[2. Conditions for the first sale<br/>self-service subscription, trial changes,<br/>KSeF, invoice for receipt, operator authentication]
-    G3[3. Correctness of restaurant data<br/>remaining JPK acceptance]
-    G4[4. Error handling in the app]
-    G5[5. Layout and interface text<br/>localisation of remaining modules]
-    G6[6. Agent tooling and reviews<br/>monthly cost and effectiveness review]
-    G7[7. Acceptance automation and new features]
+    G1["1 · Foundation: production architecture<br/>secrets management, pre-production environment"]
+    G2["2 · Conditions for the first sale<br/>self-service subscription,<br/>automatic trial start, KSeF, invoice for a fiscal receipt,<br/>operator and terminal sign-in"]
+    G3["3 · Correctness of restaurant data<br/>remaining JPK_FA acceptance, strict API writes,<br/>read-only menu of settled events"]
+    G4["4 · Error handling in the app"]
+    G5["5 · Layout and interface text<br/>localisation of remaining modules"]
+    G6["6 · Agent tooling and reviews<br/>monthly cost and effectiveness review"]
+    G7["7 · Acceptance automation and new features"]
     G1 --> G2 --> G3 --> G4 --> G5 --> G6 --> G7
 ```
+
+KSeF is Poland's national e-invoicing system. JPK_FA is the Polish standard audit file of
+invoices, supplied to the tax office on request.
+
+Terminal work has its own path, which starts with the hardware purchase: discount
+granting, the production build, acceptance on reference devices and an external review
+of the terminal code before its first deployment.
 
 Dependent items sit after the item they depend on. Items for the same screen sit next to
 each other, so one agent session can handle them together.
@@ -59,6 +68,8 @@ Separating these items makes clear whether the bottleneck is engineering or a bu
 decision.
 
 ## Roadmap (undecided features)
+
+The main topics and their recorded priorities:
 
 | Area | Topic | Recorded priority |
 |---|---|---|
@@ -85,5 +96,5 @@ decision.
 - **An explicit scoring step for the roadmap.** Priorities today are qualitative
   (High/Medium/Low), set by my judgement against launch conditions. Once customer data
   exists, a lightweight reach × impact × confidence ÷ effort score would make trade-offs
-  between event features and market-parity features (inventory, kitchen display)
+  between event features and broader operations features (inventory, purchasing)
   easier to explain.

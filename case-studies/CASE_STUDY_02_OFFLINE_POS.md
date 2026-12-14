@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Competencies shown** | Translating a business-continuity need into explicit service levels, risk acceptance, security-driven requirements, honest readiness assessment |
+| **Competencies shown** | Translating a business-continuity need into explicit service levels, risk acceptance, security-driven requirements, readiness assessment |
 | **Status** | Built; production build and acceptance on reference devices are launch conditions |
 | **Provenance** | Reconstructed from the terminal architecture document (numbered design decisions, offline-first section), ADR-0011, ADR-0029, ADR-0049 and ADR-0050, the terminal code structure and its tests |
 
@@ -26,8 +26,8 @@ prices.
 | Functional | PIN login within the paired venue; tables and bills; menu tiles per device; payment recording; fiscal receipt; kitchen and bar tickets |
 | Continuity | Operation through outages of **minutes to a few hours** |
 | Integrity | Idempotent operations; one active bill per table; ordered synchronisation |
-| Security | Server-side price and discount decisions; licence verification required to operate |
-| Legal | Fiscal receipts on certified printers (Novitus, Posnet); a business buyer's invoice is issued in KSeF for the receipt |
+| Security | Server-side price and discount decisions; licence checked when a cashier session starts |
+| Legal | Fiscal receipts on certified fiscal printers (Novitus and Posnet, the main Polish brands); a business buyer gets an invoice for the receipt through KSeF (Poland's national e-invoicing system) |
 
 ## Scope
 
@@ -35,23 +35,23 @@ prices.
 |---|---|
 | Offline queue for all terminal operations | A full local copy of the API: the queue is not a local server |
 | Direct LAN printing and fiscalisation | USB printing |
-| One APK for all clients, served by the API | Device management (MDM) until the fleet grows |
+| One APK for all restaurants, served by the API (*planned before the first deployment*) | Mobile device management (MDM) until the fleet grows |
 | Payment method recording | Card payment processing on the terminal |
-| | Push notifications and kiosk mode (documented as not built) |
+| — | Push notifications and kiosk mode |
 
 ## Product and technical decisions
 
 | Decision | Reasoning and alternatives |
 |---|---|
-| **Native Kotlin/Compose** (ADR-0011) | Direct access to printers and fiscal devices; a migration to a web-based shell was paused |
-| **Explicit offline SLA: minutes to hours, not days** | A longer outage means a stale menu and a growing queue to review. That risk is **accepted** and revisited only if clients document frequent long outages |
+| **Native Kotlin/Compose** (ADR-0011) | Direct access to printers and fiscal devices; a web-based shell was evaluated and deferred |
+| **Explicit offline service level: minutes to hours, not days** | A longer outage means a stale menu and a growing queue to review. That risk is **accepted** and revisited only if clients document frequent long outages |
 | **Write-ahead queue with terminal-generated IDs** | The UI confirms instantly; a retry with the same ID is a no-op on the server, so there are no duplicate documents or numbers |
 | **One table, one occupant** | The terminal that loses a race moves its pending lines to the winning bill and abandons its empty order |
-| **Server decides price and discount** (ADR-0029) | Without it, an authenticated cashier or a modified client could sell at any price. Because the terminal sells from a cached menu, the server accepts a price with a time-limited proof and rejects stale ones with specific codes |
-| **Fiscal printer prints receipts only; invoice for a receipt goes through KSeF** (ADR-0050) | Each sale is counted once, from the receipt; there is no local invoice on the POS |
+| **Server decides price and discount** (ADR-0029) | Without it, an authenticated cashier or a modified client app could sell at any price. Because the terminal sells from a cached menu, the server accepts a price with a time-limited proof and rejects stale ones with specific codes |
+| **Fiscal printer prints receipts only; invoice for a receipt goes through KSeF** (ADR-0050) | Each sale is counted once, from the receipt, and the fiscal printer never prints an invoice. In a sale without a fiscal device, for example in the browser POS, a business buyer gets an invoice instead of a receipt |
 | **Real-time hub as a "refresh" signal only** | Data always comes through REST, so a lost signal cannot corrupt state |
 | **Replaceable fiscal driver per manufacturer** | A new manufacturer or a virtual fiscal device needs no rebuild |
-| **Recommended hardware by market evidence** | No public market-share data exists, so the recommendation follows devices that Polish restaurant-software vendors test and sell |
+| **Recommended hardware from vendor practice** | No public market-share data exists, so the recommendation follows devices that Polish restaurant-software vendors test and sell |
 
 ## Implementation approach
 
@@ -101,9 +101,9 @@ rejection of stale prices with a specific code; convergence on one bill per tabl
 | Item | Status |
 |---|---|
 | Offline sales, printing, fiscalisation | Built; acceptance on reference devices is part of the launch plan |
-| Production build | **Open:** the release build pipeline is ready; the production deployment configuration and the full sales path on a release build remain |
-| Licence-period behaviour on the terminal | Two acceptance cases open (read-only period; blocking without internet, with retry after reconnection) |
-| Open before launch | Handling of a line rejected after sync: telling the cashier and reconciling it with the printed receipt. Recorded in the backlog |
+| Production build | Release build pipeline built; production deployment configuration and acceptance of the full sales path on a release build planned (launch condition) |
+| Licence on the terminal | Built: checked when a cashier session starts, while an active session keeps selling offline; two terminal acceptance cases open (read-only period, start without a connection) |
+| Rejected-line handling | Planned before launch: tell the cashier and reconcile the line with the printed receipt |
 
 ## Lessons learned
 

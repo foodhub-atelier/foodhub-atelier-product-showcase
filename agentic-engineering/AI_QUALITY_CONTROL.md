@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Controls in force on 2026-12-10 |
+| **Status** | Controls in force on 2026-12-14 |
 | **Provenance** | Summarised from the repository hooks, the engineering standard, the reviewer agent definition and the agent permission settings |
 
 AI agents produce plausible code quickly. The controls below make sure plausible code is
@@ -21,22 +21,22 @@ flowchart LR
         FMT[Formatter and linter<br/>on staged content]
         STD[Agent-standard copy<br/>hash check]
     end
+    subgraph Review["Before push (risky changes)"]
+        REV[Independent reviewer<br/>fresh context]
+    end
     subgraph Push["At push (full gate)"]
-        TYP[Static analysis<br/>PHPStan level 9 · TS typecheck]
+        TYP[Static analysis<br/>PHPStan level 9 · TypeScript type check]
         ARC[Architecture rules<br/>Deptrac · import boundaries<br/>own-tables test]
         TST[Unit, integration,<br/>functional and e2e tests]
         SIZE[File-size limits]
         API[OpenAPI snapshot<br/>matches generator]
         AUD[Dependency audit]
     end
-    subgraph Review["Risky changes"]
-        REV[Independent reviewer<br/>fresh context]
-    end
     subgraph After["After integration"]
         MAN[Manual acceptance<br/>checklist]
         WEEK[Weekly CI on main]
     end
-    Before --> Commit --> Push --> Review --> After
+    Before --> Commit --> Review --> Push --> After
 ```
 
 ## Controls against typical AI-agent failure modes
@@ -45,7 +45,7 @@ flowchart LR
 |---|---|
 | Makes the test pass without understanding the bug | "Remove the cause" rule: establish the mechanism and why no gate caught it; a test must reproduce the problem before the fix. Retries, timeouts, sleeps and silenced tests are forbidden as fixes |
 | Weakens the gate instead of fixing the code | Suppression lists (PHPStan, Psalm, Deptrac, ESLint, CSS, file size) can only shrink, and the pre-push hook compares them with the remote. Deptrac configurations may not contain `skip_violations` or `exclude_files`. A new gate rule must be proven by a deliberate violation |
-| Bypasses hooks | Agent permission settings deny `--no-verify`, `commit -n`, changing or unsetting the hooks path, and `docker … prune`. The pre-push hook rejects an agent's push to `main` that does not come through the push queue |
+| Bypasses hooks | Agent permission settings deny `--no-verify`, `commit -n`, and changing or unsetting the hooks path. The pre-push hook rejects an agent's push to `main` that does not come through the push queue |
 | Changes unrelated code "while there" | Scope rule; side issues go to the backlog; the reviewer reports out-of-scope changes and abstractions that no requirement needs |
 | Over-engineers | Every task needs a stated need, and "do nothing" and the smallest variant must be considered. No abstraction without a second real use case |
 | Breaks module boundaries | Deptrac enforces context-map directions; HTTP code of each context may only use the command and query buses; frontend features import only themselves and shared code |
@@ -76,13 +76,17 @@ change does not judge it alone:
 
 | Signal | Evidence |
 |---|---|
-| Gates run on every push | Repository hooks; the gate result log |
-| Commit mix | In the backend repository, 240 of 606 commits are fixes, 92 are refactors and 57 are test commits. Defects are found and fixed in small, traceable steps, not hidden |
+| Gates run on every push | Every push runs the pre-push gate, in full whenever code changes; agent pushes go through the push queue, which runs it on the rebased result; a log records each gate result |
+| Baselines only shrink | 4 Deptrac configurations and 2 shrink-only baselines in the API; the pre-push hook compares the suppression lists with the remote ([metrics](../quality/VERIFIED_PROJECT_METRICS.md)) |
+| Tests at every level | 8,000+ backend tests and 4,600+ web app unit tests, all passing in the 2026-12-14 runs; 400+ acceptance checklist cases point to an end-to-end test |
+| Commit mix | In the backend repository, nearly 40% of commits are fixes, about 15% are refactors and about 10% are test commits (as of 2026-12-14). Corrections are visible as separate, traceable commits |
 
-## Limits
+## Trade-offs and how they are managed
 
 - Weekly and on-demand CI means the remote check of `main` can lag by up to a week. The
   local full gate on every push is the primary control.
-- The reviewer comes from the same family of models as the author. An external human
-  review of the Android terminal is planned before the first deployment.
-- Manual acceptance lags behind implementation; see [quality strategy](../quality/QUALITY_STRATEGY.md).
+- The reviewer comes from the same family of models as the author. An external review of
+  the terminal code by an Android developer before its first deployment is planned in the
+  backlog.
+- Manual acceptance follows integration; critical-path automation is planned in the
+  backlog (see [quality strategy](../quality/QUALITY_STRATEGY.md)).

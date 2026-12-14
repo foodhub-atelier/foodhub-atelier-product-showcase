@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Competencies shown** | Product positioning, scope definition, domain decisions, increment planning, honest status reporting |
-| **Status** | Built (API and web app); owner's manual acceptance of the offer section pending; next increments are roadmap ideas |
-| **Provenance** | Reconstructed from the event module design document (11 numbered design decisions), ADR-0010 and ADR-0026, the events roadmap, the manual checklist and the code. Most of the module was built before 2026-10-07, in FoodHub's own earlier repository history, which is not part of this analysis; only its later increments are covered |
+| **Competencies shown** | Product positioning, scope definition, domain decisions, increment planning, status reporting |
+| **Status** | Built (API and web app); next increments are on the roadmap |
+| **Provenance** | Reconstructed from the event module design document (11 numbered design decisions), ADR-0010 and ADR-0026, the events roadmap, the manual checklist and the code. The module's foundation predates the current repositories; this study covers its design decisions and later increments |
 
 ## Business problem
 
@@ -26,9 +26,9 @@ differentiator.
 
 | Type | Requirement |
 |---|---|
-| Functional | Event with lifecycle; menu in portions from catalogue or recipe; templates; cakes, bar and equipment; schedule; staffing; floor plan; kitchen, purchasing and BEO reports; cost estimate with margin; versioned client offer; deposit; profitability |
+| Functional | Event with lifecycle; menu in portions from catalogue or recipe; templates; cakes, bar and equipment; schedule; staffing; floor plan; kitchen, purchasing and banquet event order (BEO) reports; cost estimate with margin; versioned client offer; deposit; profitability |
 | Non-functional | All calculations on the backend; confirmed quantities frozen; client access without accounts; permission pair (access/modify) plus a licence module |
-| Legal | Clickwrap acceptance of deposit terms recorded with IP address and time; payment through the restaurant's own payment account |
+| Legal | Deposit terms accepted with one click, recorded with IP address and time; payment through the restaurant's own payment account |
 
 ## Scope
 
@@ -59,25 +59,31 @@ differentiator.
   depends on Event, so the dependency graph stays acyclic.
 - The web app has an events feature (calendar, tabs per area) and two public, no-login
   pages for the offer and the deposit.
-- Later increments visible in the history include recipe names in reports, the event
-  version sent with every change (optimistic concurrency), and staff work periods
-  turned into schedule shifts (a breaking contract change, marked as such in its commit).
+- Later increments include recipe names in reports and the event version sent with every
+  change (optimistic concurrency: a save based on stale data is rejected). Staff work
+  periods assigned to an event now become shifts in the schedule.
 
 ## Agentic engineering
 
-The module's later increments were delivered through the standard agent workflow
-([AI development workflow](../agentic-engineering/AI_DEVELOPMENT_WORKFLOW.md)). This
-study does not attribute individual commits to a specific AI tool.
+The Event context follows the same layout as every other context (ADR-0001): each
+command and query has its own handler, and other contexts are reached only through their
+contracts. Agents extend the module by copying these reference patterns. Each later
+increment went through the standard
+[AI development workflow](../agentic-engineering/AI_DEVELOPMENT_WORKFLOW.md): a backlog
+item with a stated need and "Done when" conditions, a test that reproduces the problem
+first, and an independent review for risky changes.
 
 ## Acceptance criteria (examples)
 
-- Completed and cancelled events refuse any change to dishes with a specific error code;
-  settled events allow it.
+- The menu is read-only from Completed onward: completed and cancelled events refuse any
+  change to dishes with a specific error code. Extending the same lock to settled events
+  is planned.
 - Purchasing quantities include the waste factor; dishes without ingredients are listed
   separately.
 - The client sees the offer without the margin; acceptance confirms the event.
-- Status flow: Draft → Confirmed → In progress → Completed → Settled; Cancelled is
-  possible up to In progress. The same transitions are enforced in the domain model.
+- Status flow: Draft → Confirmed → In progress → Completed → Settled. Cancelled is
+  possible from Draft, Confirmed or In progress. The domain model enforces the same
+  transitions.
 
 See [user stories US-05 to US-07](../requirements/USER_STORIES_AND_ACCEPTANCE_CRITERIA.md#events).
 
@@ -86,17 +92,17 @@ See [user stories US-05 to US-07](../requirements/USER_STORIES_AND_ACCEPTANCE_CR
 - End-to-end specs for dishes, cost estimate, purchasing report, profitability, offer,
   deposit, menu templates, calendar, bar package, floor plan and staffing.
 - Backend tests for deposits, including payment retry.
-- Manual checklist section "Events", where many cases point to their e2e spec.
+- Manual checklist section "Events": nearly half of its cases point to an automated test
+  (e2e, unit or integration).
 
 ## Current status
 
 | Item | Status |
 |---|---|
-| Module | Built |
-| Offer section | Implementation closed; **owner's manual acceptance pending** |
-| Deposit payment | **PayU sandbox acceptance pending** (credentials) |
-| Known limitations | Table rotation on the floor plan has no endpoint; bar items are not included in planned consumption for profitability |
-| Next increments | **Ideas** on the roadmap: readiness dashboard and change management (High); resource conflicts, "event in progress" mode, organiser portal, seating (Medium). None has started. Each requires rules, roles and read contracts, and new directions require an ADR |
+| Module | Built (API and web app) |
+| Offer section | Built; manual acceptance open |
+| Deposit payment | Built; PayU sandbox acceptance open |
+| Next increments | **Ideas** on the roadmap: readiness dashboard and change management (High); resource conflicts, "event in progress" mode, organiser portal, seating (Medium). Each needs rules, roles and read contracts; a new direction goes through an ADR |
 
 ## Lessons learned
 
@@ -105,9 +111,10 @@ See [user stories US-05 to US-07](../requirements/USER_STORIES_AND_ACCEPTANCE_CR
 - Freezing quantities at confirmation (decision 7) was needed to make profitability
   meaningful: without it, editing a recipe would rewrite the history of past events.
 - Writing the exclusions down (no inventory, manual rates) keeps the sales message
-  honest: profitability compares planned use with *manually entered* actual use.
+  accurate: profitability compares planned use with *manually entered* actual use.
 
 *Retrospective recommendation:* before building the High-priority roadmap items, validate
-with pilot venues which pain is bigger, readiness tracking or change management. The
-roadmap already states that the basic flow must work without AI, with an assistant only
-explaining and suggesting.
+with pilot venues which pain is bigger, readiness tracking or change management.
+
+*Roadmap principle:* the basic flow works without AI; any future assistant only explains
+and suggests.

@@ -2,17 +2,17 @@
 
 | | |
 |---|---|
-| **Status** | Reconstructed specification, 2026-12-10 |
-| **Provenance** | Each requirement restates an accepted architecture decision (ADR) or a rule of the engineering standard. The "Enforced by" column names the mechanism that checks it today. Where no mechanism exists, it says so |
+| **Status** | Reconstructed specification, as of 2026-12-14 |
+| **Provenance** | Each requirement restates an accepted architecture decision (ADR) or a rule of the engineering standard. The "Enforced by" column names the mechanism that checks it today |
 
 ## Availability and continuity
 
-| ID | Requirement | Rationale | Enforced by |
-|---|---|---|---|
-| NFR-AV-01 | The terminal keeps selling through connection outages of minutes to a few hours | A venue's revenue must not depend on its internet link | Offline write-ahead queue; sync tests. Longer outages are an accepted risk (documented service level) |
-| NFR-AV-02 | An outage of the provider's back office does not stop restaurants with a valid licence | Separates the provider's operational risk from the client's business | The API verifies a signed licence locally |
-| NFR-AV-03 | Deployments migrate all tenant databases as a separate step before services start; the first error stops the deployment | A half-migrated fleet is worse than a delayed release | Deployment step in the stack; migration is fail-fast |
-| NFR-AV-04 | A background process continues with the next tenant when one tenant fails | One client's bad data must not stop others' exports | Multi-tenant rule of the standard; tenant A/B tests |
+| ID | Requirement | Enforced by |
+|---|---|---|
+| NFR-AV-01 | The terminal keeps selling through connection outages of minutes to a few hours, so a venue's revenue does not depend on its internet link | Offline write-ahead queue; sync tests. Longer outages are an accepted risk (documented service level) |
+| NFR-AV-02 | An outage of the provider's back office does not stop restaurants with a valid licence, which separates the provider's operational risk from the restaurant's business | The API verifies a signed licence locally |
+| NFR-AV-03 | Deployments migrate all tenant databases as a separate step before services start; the first error stops the deployment, because a half-migrated fleet is worse than a delayed release | Deployment step in the stack; migration is fail-fast |
+| NFR-AV-04 | A background process continues with the next tenant when one tenant fails, so one restaurant's bad data does not stop the others' exports | Multi-tenant rule of the standard; tenant A/B tests |
 
 ## Data integrity
 
@@ -52,7 +52,7 @@
 
 | ID | Requirement | Enforced by |
 |---|---|---|
-| NFR-CMP-01 | Each client sends its API contract version; the API supports the current and the previous terminal and panel releases | Request listener; oldest-contract test (ADR-0038) |
+| NFR-CMP-01 | Each client app sends its API contract version; the API supports the current and the previous terminal and panel releases | Request listener and contract-window tests; the previous-release contract test starts with the first production release (ADR-0038) |
 | NFR-CMP-02 | The web app's types match a pinned OpenAPI snapshot of the API | Snapshot check in both repositories' gates |
 
 ## Maintainability
@@ -69,11 +69,12 @@
 
 | ID | Requirement | Enforced by |
 |---|---|---|
-| NFR-OBS-01 | Logs, metrics and alerts are collected centrally in the EU, labelled by tenant | Grafana Cloud through an Alloy agent (ADR-0020); alerts verified on dev |
-| NFR-OBS-02 | Every production alert is e-mailed; on dev only liveness alerts are muted | Alerting configuration (production not yet running) |
+| NFR-OBS-01 | Logs, metrics and alerts are collected centrally in the EU, labelled by tenant | Grafana Cloud through the Grafana Alloy collector (ADR-0020); alerts verified on dev |
+| NFR-OBS-02 | Every production alert is e-mailed; on dev only liveness alerts are muted | Alerting configuration |
 
 ## Performance
 
-No performance targets (latency, throughput) are recorded yet. A measurement of the cost
-of processes that visit every tenant database is in the backlog, and it will set those
-thresholds. **Gap:** latency targets should be defined before launch.
+| ID | Requirement | Enforced by |
+|---|---|---|
+| NFR-PERF-01 | A terminal action is shown to the user immediately, before any network call | Offline write-ahead queue (NFR-AV-01) |
+| NFR-PERF-02 | Processes that visit every tenant database are measured, and an alert fires when they slow down: an outbox relay pass over 2 seconds, a run for every tenant over 15 minutes, or maintenance without success for 2 days | Fleet metrics and alerts; the alerts trigger the deferred scaling work |

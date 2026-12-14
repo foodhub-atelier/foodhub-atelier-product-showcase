@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Current implementation as of 2026-12-10; planned parts are marked |
+| **Status** | Current implementation as of 2026-12-14; planned parts are marked |
 | **Provenance** | Condensed from the project's architecture document (C4-style), the decision log and the terminal architecture. Written for a technically literate product reader: why each choice matters for the business, not how to code against it |
 
 ## System context
@@ -24,12 +24,12 @@ flowchart TB
         site[Product website]
     end
     subgraph External["External systems"]
-        payu[PayU / tpay<br/>payments]
+        payu[PayU<br/>payments]
         ksef[KSeF<br/>e-invoicing]
         reg[Company registry<br/>CEIDG]
         mail[E-mail delivery]
         obs[Grafana Cloud EU<br/>logs, metrics, alerts]
-        hw[Fiscal and ESC/POS<br/>printers in the venue LAN]
+        hw[Fiscal and receipt printers<br/>in the venue LAN]
     end
     staff --> app
     evclient --> app
@@ -45,6 +45,7 @@ flowchart TB
     panel --> payu
     panel --> ksef
     api --> reg
+    panel --> reg
     api --> mail
     api --> obs
     panel --> obs
@@ -86,7 +87,7 @@ flowchart LR
     panel --> pdb
     panel -->|private network| cp --> cat
     cp --> prov --> tdb
-    panel -->|signed licence| api
+    panel -->|"signed licence<br/>via durable queue"| api
 ```
 
 ## Key architectural approaches and why they matter
@@ -103,22 +104,23 @@ flowchart LR
 | **Signed licences verified locally** | The panel sends an Ed25519-signed snapshot through a durable queue; the API stores it and checks it on every request | Provider outages do not stop restaurants; entitlements are enforced where they are used |
 | **Offline-first terminal** | Local cache, write-ahead queue, FIFO sync with WorkManager; direct LAN printing and fiscalisation | Sales continue during connection outages |
 | **Real-time as a signal, not data** | The hub only tells terminals to refresh; data always comes through REST | Simple consistency model; a lost signal cannot corrupt data |
-| **Server-side pricing** (ADR-0029) | The API decides every price and discount, with proofs for offline-priced menus | Revenue protection against manipulated clients |
+| **Server-side pricing** (ADR-0029) | The API decides every price and discount, with proofs for offline-priced menus | Revenue protection against manipulated client apps |
 | **Isolated PDF rendering** (ADR-0034) | A separate Chromium-based container with JavaScript and network access off | User content cannot turn PDF generation into an attack path |
 | **Contract versioning** (ADR-0038) | Clients send a contract version; the API supports the current and previous releases | Terminals in the field can lag behind a release without breaking |
-| **Observability** (ADR-0020) | Logs, metrics and alerts in Grafana Cloud (EU), labelled by tenant; collection by an agent, so applications stay vendor-neutral | Per-client incident detection; GDPR-friendly region; easy to switch vendors |
+| **Observability** (ADR-0020) | Logs, metrics and alerts in Grafana Cloud (EU), labelled by tenant; collection by a vendor-neutral collector (Grafana Alloy), so applications stay vendor-neutral | Per-client incident detection; GDPR-friendly region; easy to switch vendors |
 
 ## Security and authorisation
 
 - Web: a short-lived access token plus a rotating refresh session with idle and absolute
   limits. Credential changes, deactivation and deletion revoke all sessions. Passwords
   use Argon2id.
-- Terminal: device pairing, then a PIN within the venue; the PIN is never stored in plain form.
+- Terminal: PIN sign-in within the venue, on a device paired with its POS station; the PIN
+  is never stored in plain form.
 - Every route declares a permission or an explicit public exemption, and a test checks
   the coverage.
-- Operator panel: the API used by restaurant instances answers only private networks.
-  Private console access through zero-trust, SSO and hardware-key confirmation of
-  sensitive operations is planned as a launch condition.
+- Operator panel: the API that restaurant instances call accepts requests only from
+  private networks. Operator sign-in through zero-trust and SSO, with hardware-key
+  confirmation of sensitive operations, is planned as a launch condition.
 - Secrets live in environment variables or secret files of the deployment, never in code;
   every commit is scanned for secrets.
 
@@ -127,18 +129,21 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Backend (API and panel) | PHP, Symfony, Doctrine ORM (classic aggregates) and DBAL (event store, projections, reads), PostgreSQL, Redis, RabbitMQ, Mercure |
-| Web frontends | Vue 3, TypeScript, Vite, TanStack Query, Pinia, zod, vue-i18n |
+| Web frontends | Vue 3, TypeScript, Vite, zod, vue-i18n; TanStack Query and Pinia in the restaurant web app |
 | Terminal | Kotlin, Jetpack Compose, Room, WorkManager |
 | Product website | Static Nuxt site on an edge platform (ADR-0032) |
 | Runtime | Docker Compose for development. **Planned for production:** k3s, Flux, Kyverno, CloudNativePG, OpenTofu (ADR-0036) |
-| Quality | PHPStan 9, Psalm (unused code), Deptrac, PHPUnit with ParaTest, Vitest, Playwright, ESLint, ktlint, detekt, gitleaks |
+| Quality | PHPStan level 9, Psalm (unused code), Deptrac, PHPUnit with ParaTest, Vitest, Playwright, ESLint, ktlint, detekt, gitleaks |
 
-## Current limits
+## Production readiness
 
-- No production environment yet; the deployment pipeline and the production cluster are
-  backlog items.
-- Image uploads need a cloud storage account that does not exist yet.
-- Delivery-platform and guest-ordering integrations are dormant.
-- No performance targets are defined yet.
+- Production environment: the deployment pipeline and the production cluster are planned
+  (ADR-0036); servers are bought once the readiness criteria are met.
+- Image uploads depend on object storage; the production storage account is opened
+  together with the production environment.
+- Delivery-platform and guest-ordering integrations are outside the MVP scope and their
+  code stays dormant (ADR-0030).
+- Background processes that visit every tenant database have duration metrics and alert
+  thresholds, which trigger the deferred scaling work.
 
 See also: [domain context map](DOMAIN_CONTEXT_MAP.md) · [key decisions](ARCHITECTURAL_DECISIONS.md).
